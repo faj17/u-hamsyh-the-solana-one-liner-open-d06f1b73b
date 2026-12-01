@@ -101,6 +101,18 @@ def _check_plain_reading(text):
     return True
 
 
+def _check_closing(text):
+    """The line must land with a closing period, and no word may repeat
+    back-to-back (a stutter breaks the repeatable rhythm)."""
+    if not text.endswith("."):
+        raise EntryError("entry must end with a period")
+    words = text.lower().split()
+    for prev, cur in zip(words, words[1:]):
+        if prev == cur:
+            raise EntryError("entry repeats a word consecutively: %r" % cur)
+    return True
+
+
 def validate(text):
     """Run every gate and rubric check; return the entry's UTF-8 bytes.
 
@@ -113,11 +125,14 @@ def validate(text):
     _check_single_line(text)
     _check_on_subject(text)
     _check_plain_reading(text)
+    _check_closing(text)
     return _check_encoding(text)
 
 
 def write_entry(path, raw):
     """Write the validated bytes with no trailing newline."""
+    if not raw:
+        raise EntryError("refusing to write empty entry bytes")
     directory = os.path.dirname(path)
     if directory:
         os.makedirs(directory, exist_ok=True)
